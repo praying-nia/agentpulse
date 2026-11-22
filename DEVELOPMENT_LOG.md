@@ -13,16 +13,16 @@
 
 ## 当前状态
 
-最后更新：2026-11-03
+最后更新：2026-11-22
 
-- Codex 兼容更新：当前 CLI/Schema 基线已升至 `0.166.0`，保留旧版验证入口及中间版本的尽力兼容策略。Linux Host + Android 16 模拟器已通过扫码配对、连续消息、命令审批、输入单选、模型/推理强度、计划修改/实施及重连验收。已修复手机时钟落后导致表单被拒、控制端退出后回复未回传、迟到镜像事件阻塞后续消息的问题。Rust 66 项、Android 单测 30 项及模拟器 8 个独立测试通过；固定 Gradle 9.7.1 的 Lint、APK 构建通过。Windows/macOS 与新版真机仍未复验，详见[升级记录](docs/validation/2026-11-03-codex-0166.md)。
+- Codex 兼容更新：CLI/Schema 基线已升至 `0.171.0`。适配新会话空 rollout 的订阅重试，保留旧版时钟请求的原有处理。Linux 真实模型回复和 Android 模拟器 8 项验收通过，覆盖扫码直连、控制端退出后的连续消息、模型选择、计划、审批、表单和重连。67 项 Rust 回归及 30 项 Android JVM 单测通过。详见[本次验收](docs/validation/2026-11-22-codex-0171.md)。
 
 - Windows Host：已在 Windows x86_64 GNU 上完成 80 项去重测试，包括 ACL、管理管道、进程树、配对、真实 Codex 代理和 Host 启停；格式、严格 Clippy 与文档检查通过。补齐 npm 同级平台包查找，并将配对 socket 测试加入平台 CI。MSVC CI、手机链路与首次就绪超时的未定根因仍保留边界，见[验收记录](docs/validation/2026-10-20-windows-host.md)。
 - Windows 配对测试：此前服务端夹具的 `ensure_private_dir` 修复已通过本机全量 13 项测试；远端 CI 结果尚未确认。Rust 修复已签名推送至 `fix/windows-host-validation`，总控指针随本提交更新。
 - 使用文档：已新增[中文详细使用手册](docs/USER_GUIDE.zh-CN.md)，覆盖安装、两种首次使用流程、扫码、日常操作、手机指令、设备维护、自建 Relay 与故障排查；总控和组件 README 已加入入口并修正旧的 Relay-only 说法。
 - 公网直连：已在本机公网 IPv4 与 Android 15 移动网络之间验证真实二维码解码/配对、Native 连接、App 冷启动及主动断开重连；受管控制连接在线时的手机消息和模型回答往返通过。独立实例未配置 Relay，实际 TCP 来源证明手机直达 Host。此前控制连接退出后回复未回传的问题，现已在 Linux/Android 模拟器上复现修复，并通过超过 60 秒空闲后的冷启动连续消息检查；Windows/蜂窝真机尚待复验。端口映射和相机光学扫码仍未覆盖，详见[原实机记录](docs/validation/2026-09-10-public-direct.md)及[本次升级记录](docs/validation/2026-11-03-codex-0166.md)。
 - 当前阶段：Android 链路已升级为 Domain JSON v2 / Native Transport v3，支持观察、审批、原生 Codex Plan 协作模式选择/文本表单、带 Host 确认的消息输入和常用 Slash Command。Host 继续只在本次进程内保留完整 Event 历史，Android 继续只在本次进程内按 Cursor 增量补齐；展示层保持会话、待处理项与 Event 最新在上。
-- 已实现：`item/tool/requestUserInput` 原子表单、Other/自由文本与敏感输入、类型化远程指令、默认 FIFO Prompt Queue 与显式 Steer、`/model`、`/resume`、`/clear`、`/plan`、`/compact`、`/review`、`/rename`、`/fork`、`/status`、`/permissions`、`/stop` 和 Queue 控制。`/resume` 列表当前工作目录优先且组内最新优先，历史消息依赖上游 `thread/items/list` 分页；0.166.0 本轮后端存在历史接口不支持的限制，不将实时接续通过描述为历史恢复通过。
+- 已实现：`item/tool/requestUserInput` 原子表单、Other/自由文本与敏感输入、类型化远程指令、默认 FIFO Prompt Queue 与显式 Steer、`/model`、`/resume`、`/clear`、`/plan`、`/compact`、`/review`、`/rename`、`/fork`、`/status`、`/permissions`、`/stop` 和 Queue 控制。`/resume` 列表当前工作目录优先且组内最新优先，历史消息依赖上游 `thread/items/list` 分页。0.171.0 本轮后端已在测试会话上实测 `thread/resume` 与 `thread/items/list` 成功。
 - Model 选择安全性：`/model <id> [effort]` 先用实时 `model/list` 校验模型和该模型声明的推理强度，非法输入只产生明确拒绝 Event，不再写入 Turn 默认值、导致后续 `turn/start` 失败并暂停消息队列；Android 同时拒绝多余参数并规范化 effort 大小写。
 - 手机按钮交互：`/model` 已支持实时分页模型目录 → 对应推理强度的两步按钮选择；正式 Plan 完成后显示“等待交互”，提供“实施计划 / 继续修改”。两者复用 Host 本地 Form，不冒充 Codex permission/tool 请求。计划修改、实施、待确认计划的手机断连恢复及模型切换后继续对话已通过 Android 15 公网 Relay 真机验证。
 - 真机进度：Android 15 已通过公网 Relay 收到真实 Codex `request_user_input` 单选 A/B/C，手机选择 C 后结果返回原桌面 TUI；`/model` 和普通消息已到达 Host/Codex 并回显结果，提交框只在收到相关 `command_result` 后清空。真机复测发现旧 `/plan` 仅伪造提示词、实际 Turn 仍为 Default；该实现已修复并完成自动化与真实 App Server 握手验证，等待换用新 Host 后复验原生 Plan 多字段、Other 与敏感字段组合。
@@ -30,16 +30,25 @@
 - 明确决策：Prompt Queue 每 Session 最多 32 项、单项 64 KiB、全局 1 MiB，仅存在 Provider 进程内；`stop` 保留并暂停 Queue，`turn/start` 拒绝也保留队首并暂停。Session/Event、Queue、待处理交互与 Thread 历史都不使用数据库；敏感表单答案写入 Codex 后不保留。Native v3 不兼容旧 Native 端点，但既有设备凭据继续有效。
 - 配对与会话发现修复：Host 按设备独立注册 Relay 路由，每 100 ms 检查新增凭据；配对成功回执等待对应路由确认，超时返回错误并撤销未交付凭据。自动发现忽略未显式选择的 ephemeral 线程，避免首次对话的后台标题生成线程出现在手机会话列表。自动化回归与 Release 构建通过；本轮已安装新 Host、部署配套 Relay 并完成 Android 15 公网真机配对验收。重新配对同一 Host 前 Android 会停止旧连接，避免旧凭据被撤销后卡片短暂报错。
 - 已知问题：Codex CLI 0.153.0 的桌面本地计划选择框不会随手机启动实施而关闭。按用户决定不修改 Codex；可用 Escape 关闭旧框，避免再次确认实施。
-- 唯一下一目标：在 Windows Host + Android 真机上复验 Codex 0.166.0 的扫码配对、连续消息和控制端退出后的手机接续。
+- 唯一下一目标：在 Windows Host + Android 真机上复验 Codex 0.171.0 的扫码配对、连续消息和控制端退出后的手机接续。
 
 ### 下一目标的验收边界
 
-- 使用 Windows Host、真实 Android 设备和 Codex 0.166.0，记录实际 Host/APK 版本及网络条件；测试实例和会话必须隔离。
+- 使用 Windows Host、真实 Android 设备和 Codex 0.171.0，记录实际 Host/APK 版本及网络条件；测试实例和会话必须隔离。
 - 完成真实扫码配对和连续消息，对照控制端在线、退出以及空闲后的手机接续，要求新 assistant 消息及完成事件。
-- Linux/Android 模拟器的 8 个独立测试、30 项 Android 单测、66 项 Rust 回归已通过；不能据此替代 Windows/蜂窝真机结果。
-- 保留 macOS 新基线、NAT 映射、IPv6、相机光学扫码、复杂表单及上游不支持的历史查询接口边界。
+- 本轮已在 Linux/Android 模拟器完成兼容回归，Windows 与蜂窝真机需单独验证。
+- 保留 macOS 新基线、NAT 映射、IPv6、相机光学扫码、复杂表单的验收边界。
 
 ## 历史记录
+
+### 2026-11-22 — Codex 0.171.0 日常兼容更新
+
+- 完成：同步 483 个官方 experimental Schema 文件。保留历史 CLI 入口及旧版 `currentTime/read` 的校验和应答。0.171.0 新会话的空 rollout 错误走原有的延迟订阅重试，首轮开始后手机可继续接收回复。
+- 验证：Linux 67 项 Rust 回归通过，包括真实 Codex 目录和模型回复。Clippy、格式，以及 Android 30 项 JVM 单测、Lint 和 APK 构建通过。Android 16 模拟器 8 项通过，包含控制端退出后的两轮对话、模型选择、计划修改/实施、真实审批和单选表单。本机测试会话的上游历史读取、恢复、消息列表也已实测成功。
+- 决策：保持现有手机操作和 Domain v2 / Native v3。模拟器用 Wi-Fi/NAT 直连独立 Host，本轮验证范围为 Linux 和模拟器。
+- Git：总控基线 `df2a34c`，Rust `315c88b`，协议 `3d64b19`。改动留在工作区，未提交或部署。详见[本次验收](docs/validation/2026-11-22-codex-0171.md)。
+- 遗留：Windows/macOS、真机蜂窝网络、相机扫码及 Relay 未复验。
+- 唯一下一目标：在 Windows Host + Android 真机上复验 Codex 0.171.0 的扫码配对、连续消息和控制端退出后的手机接续。
 
 ### 2026-11-03 — Codex 0.166.0 模拟器整链路与会话接续修复
 
